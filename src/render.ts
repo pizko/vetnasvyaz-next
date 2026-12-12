@@ -1,6 +1,7 @@
 // Чистые функции рендера в строку HTML: работают и в Node (пререндер для SEO), и в браузере (роутер).
 import {
-  SERVICES, GROUPS, POPULAR, REVIEWS, GALLERY, STEPS, URGENT, ABOUT, VISIT_TIPS, VACANCIES, NEWS, PAGES, CONTACT,
+  ALL_SERVICES, HOME_DIRECTIONS, childrenOf, livePath, NEWS_PATH, type LivePage,
+  SERVICES, GROUPS, POPULAR, ALL_PRICES, REVIEWS, GALLERY, STEPS, URGENT, ABOUT, VISIT_TIPS, VACANCIES, NEWS, PAGES, CONTACT,
   fmt, u, servicePath, articlePath, type Service, type Article, type InfoPage, type Block, type Route,
 } from './data.ts';
 
@@ -13,7 +14,11 @@ const img = (name: string, alt: string, cls = '', sizes = '(max-width: 768px) 10
   return `<img class="${cls}" src="${imgSrc(name)}"${set} alt="${esc(alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
 };
 
+const ALL_PRICES_COUNT = ALL_PRICES.length;
 export const ARROW = `<svg class="ico-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M8 6h10v10" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
+/** Корневые ссылки внутри перенесённого HTML → с учётом базы (GitHub Pages: /vetnasvyaz-next/…) */
+const rebase = (html: string) => html.replace(/((?:href|src)=")\/(?!\/)/g, `$1${u('/')}`);
+
 const callBtn = (label = 'Позвонить в клинику', cls = 'btn--lime') =>
   `<a class="btn ${cls}" href="${CONTACT.tel}" data-magnetic><span data-magnetic-inner>${label}</span>${ARROW}</a>`;
 const minPrice = (s: Service) => (s.prices.length ? Math.min(...s.prices.map(p => p.v)) : 0);
@@ -62,7 +67,7 @@ export const priceRow = (p: { n: string; v: number; slug: string; title: string 
   const name = q ? highlight(p.n, q) : esc(p.n);
   return `
   <li class="price" data-value="${p.v}" data-order="${i}">
-    <a class="price__row" href="${u(`/${p.slug}.html`)}" data-route>
+    <a class="price__row" href="${u(`/${p.slug}`)}" data-route>
       <span class="price__idx">${num(i)}</span>
       <span class="price__name">${name}</span>
       <span class="price__cat">${esc(p.title)}</span>
@@ -123,9 +128,30 @@ const newsRow = (a: Article, i: number) => `
     </a>
   </li>`;
 
-const FOOT_DIRS = ['hirurgiya', 'kardiologiya', 'travmatologiya', 'onkologiya-zhivotnykh-ramenskoe', 'rodentologiya', 'stacionar', 'stomatologiya', 'laboratoriya-vns'];
+const FOOT_DIRS = ['hirurgiya', 'kardiologiya', 'travmatologiya', 'onkologiya', 'rodentologiya', 'stacionar', 'stomatologiya', 'laboratoriya-vns'];
 export function renderServiceFooterLinks(): string {
   return FOOT_DIRS.map(sl => SERVICES.find(s => s.slug === sl)!).map(s => `<li><a href="${u(servicePath(s))}" data-route>${esc(s.title)}</a></li>`).join('');
+}
+
+/** Главная: 12 основных направлений — квадратные карточки-ссылки */
+export function renderHomeDirections(): string {
+  return HOME_DIRECTIONS.map((d, i) => {
+    const s = ALL_SERVICES.find(x => x.slug === d.slug)!;
+    const label = d.label ?? s.title;
+    const long = label.length > 14 ? ' dir--long' : '';
+    const media = d.img
+      ? `<span class="dir__img">${img(d.img, '', '', '(max-width: 600px) 50vw, (max-width: 1024px) 33vw, 25vw')}</span>`
+      : `<span class="dir__type" aria-hidden="true">${esc(label.slice(0, 2))}</span>`;
+    return `
+  <li class="dir${d.img ? '' : ' dir--type'}${long}">
+    <a href="${u(servicePath(s))}" data-route data-cursor="view">
+      ${media}
+      <span class="dir__num mono">${num(i)}</span>
+      <span class="dir__name">${esc(label)}</span>
+      <span class="dir__go" aria-hidden="true">${ARROW}</span>
+    </a>
+  </li>`;
+  }).join('');
 }
 
 /* ---------------- Внутренние страницы ---------------- */
@@ -153,13 +179,14 @@ const callAside = (title = 'Запись по телефону') => `
   </aside>`;
 
 export function renderServicePage(s: Service): string {
-  const idx = SERVICES.indexOf(s);
+  const idx = Math.max(0, SERVICES.indexOf(s));
   const next = SERVICES[(idx + 1) % SERVICES.length];
+  const kids = childrenOf(s.slug);
   const mp = minPrice(s);
   return `
   <article class="sp" data-slug="${s.slug}">
     <header class="sp__hero">
-      ${crumbs([['Главная', '/'], ['Услуги и цены', '/uslugi-i-tseny.html'], [s.title]])}
+      ${crumbs([['Главная', '/'], ['Услуги и цены', '/uslugi-i-tseny'], [s.title]])}
       <p class="sp__num" aria-hidden="true">${num(idx)}</p>
       <p class="sp__kicker mono">${esc(s.kicker)}${mp ? ` · от ${fmt(mp)}` : ''}</p>
       <h1 class="sp__h1">${esc(s.h1)}</h1>
@@ -169,6 +196,7 @@ export function renderServicePage(s: Service): string {
     <div class="sp__grid">
       <div class="sp__main">
         ${s.blocks.map(renderBlock).join('')}
+        ${s.html ? `<section class="sp__block sp__rich">${rebase(s.html)}</section>` : ''}
         ${s.prices.length ? `
         <section class="sp-prices" data-sp-prices>
           <div class="sp-prices__head">
@@ -188,6 +216,12 @@ export function renderServicePage(s: Service): string {
       </div>
       ${callAside()}
     </div>
+    ${kids.length ? `
+    <section class="sp-kids" aria-labelledby="kids-${s.slug}">
+      <p class="mono">Процедуры направления</p>
+      <h2 id="kids-${s.slug}">${esc(s.title)}: отдельные услуги</h2>
+      <ul>${kids.map(k => `<li><a href="${u('/' + k.slug)}">${esc(k.title)}${ARROW}</a></li>`).join('')}</ul>
+    </section>` : ''}
     <a class="sp__next" href="${u(servicePath(next))}" data-route data-cursor="link">
       <span class="mono">Следующее направление — ${num(SERVICES.indexOf(next))}</span>
       <span class="sp__next-title">${esc(next.title)} ${ARROW}</span>
@@ -202,7 +236,7 @@ export function renderArticlePage(a: Article): string {
   return `
   <article class="sp sp--article">
     <header class="sp__hero sp__hero--article">
-      ${crumbs([['Главная', '/'], ['Новости', '/novosti.html'], [a.title]])}
+      ${crumbs([['Главная', '/'], ['Новости', NEWS_PATH], [a.title]])}
       <p class="sp__kicker mono">Статья ${num(i)} · ${esc(a.date)}</p>
       <h1 class="sp__h1 sp__h1--article">${esc(a.title)}</h1>
       ${a.cover ? `<figure class="art__cover">${img(a.cover, a.title, '', '320px', true)}</figure>` : ''}
@@ -248,14 +282,29 @@ export function renderInfoPage(p: InfoPage): string {
   </article>`;
 
   if (p.kind === 'catalog') return `
-  <article class="sp">
-    ${infoHeader(p, `${SERVICES.length}`, 'Все направления клиники. Откройте нужное, чтобы посмотреть подробности, цены и подготовиться к визиту.')}
+  <article class="sp sp--catalog">
+    ${infoHeader(p, `${SERVICES.length}`, 'Все направления клиники и полный прайс. Найдите услугу по названию — администратор подскажет порядок записи.')}
+    <div class="finder" data-finder>
+      <label class="search search--big"><span class="sr-only">Найти направление или процедуру</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.5"/></svg>
+        <input type="search" name="q" placeholder="Например, «узи», «прививка», «зубы», «кастрация кота»" autocomplete="off" enterkeyhint="search">
+      </label>
+      <div class="chips finder__groups" role="group" aria-label="Группы направлений">${GROUPS.map((g, i) => `<button type="button" class="chip${i === 0 ? ' is-active' : ''}" data-group="${g.id}" aria-pressed="${i === 0}">${g.label}</button>`).join('')}</div>
+      <p class="finder__status mono" role="status" aria-live="polite"></p>
+      <div class="finder__procs" hidden><p class="mono">Отдельные процедуры</p><ul></ul></div>
+      <div class="finder__empty" hidden>
+        <p>По запросу ничего не нашлось.</p>
+        <p class="mono">Попробуйте другое слово или опишите задачу по телефону ${CONTACT.phone} — администратор подскажет, какая услуга нужна.</p>
+        <button type="button" class="btn btn--dark" data-finder-reset><span>Показать все направления</span></button>
+      </div>
+    </div>
     <div class="cat">${GROUPS.filter(g => g.id !== 'all').map(g => `
       <section class="cat__group"><h2 class="cat__h"><span class="mono">${g.label}</span></h2>
-        <ul>${SERVICES.filter(s => s.group === g.id).map(s => `<li><a href="${u(servicePath(s))}" data-route data-cursor="view" data-img="${s.img}">
+        <ul>${SERVICES.filter(s => s.group === g.id).map(s => `<li data-slug="${s.slug}" data-group="${s.group}"><a href="${u(servicePath(s))}" data-route data-cursor="view" data-img="${s.img}">
           <span class="cat__t">${esc(s.title)}</span><span class="cat__d">${esc(s.short)}</span><span class="cat__p">${minPrice(s) ? 'от ' + fmt(minPrice(s)) : s.kicker}</span></a></li>`).join('')}</ul>
       </section>`).join('')}
     </div>
+    ${renderPriceExplorer()}
   </article>`;
 
   if (p.kind === 'news') return `
@@ -277,17 +326,91 @@ export function renderInfoPage(p: InfoPage): string {
   </article>`;
 }
 
+/** Прайс-интерфейс (перенесён с главной на «Услуги и цены»): поиск по всем позициям, направления, сортировка */
+export function renderPriceExplorer(): string {
+  return `
+    <section class="prices prices--page" id="prices" aria-labelledby="prices-title">
+      <div class="prices__head">
+        <div class="sec-label mono"><span>( ₽ )</span><span>Прайс-лист</span></div>
+        <h2 class="prices__title" id="prices-title">Прозрачность <em>в каждой</em> детали.</h2>
+        <p class="prices__intro">${ALL_PRICES_COUNT} позиций из прайса клиники. Найдите услугу по названию или выберите направление. Точную стоимость лечения врач называет после осмотра; дополнительные анализы и процедуры обсуждаются отдельно.</p>
+      </div>
+      <div class="prices__ui">
+        <div class="prices__controls">
+          <label class="search">
+            <span class="sr-only">Поиск по всему прайсу</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.5"/></svg>
+            <input type="search" placeholder="Например, «УЗИ», «чипирование», «зуб»" autocomplete="off" inputmode="search">
+          </label>
+          <div class="sort" role="group" aria-label="Сортировка">
+            <span class="mono">Порядок</span>
+            <button type="button" class="sort__btn is-active" data-sort="order" aria-pressed="true">По прайсу</button>
+            <button type="button" class="sort__btn" data-sort="asc" aria-pressed="false">Дешевле</button>
+            <button type="button" class="sort__btn" data-sort="desc" aria-pressed="false">Дороже</button>
+          </div>
+          <div class="chips prices__cats" role="group" aria-label="Направления">${renderPriceCats()}</div>
+        </div>
+        <p class="prices__count mono" aria-live="polite"><b>${POPULAR.length}</b> позиций</p>
+        <ul class="price-list" role="list">${renderPopularPrices()}</ul>
+        <button type="button" class="btn btn--ghost prices__more" hidden><span>Показать ещё</span></button>
+        <div class="prices__empty" hidden>
+          <p>Ничего не найдено.</p>
+          <p class="mono">Опишите задачу по телефону — администратор подскажет, какая услуга нужна.</p>
+          <button type="button" class="btn btn--dark" data-reset-prices><span>Сбросить поиск</span></button>
+        </div>
+        <p class="prices__foot mono">Цены из прайса клиники «Ветеринар на связи». Актуальную стоимость уточняйте по телефону ${CONTACT.phone}.</p>
+      </div>
+    </section>`;
+}
+
+const KIND_LABEL: Record<LivePage['kind'], string> = { procedure: 'Услуга', geo: 'Клиника рядом', info: 'Полезно знать', hub: 'Направление', legal: 'Документ', redirect: '' };
+
+/** Страницы действующего сайта вне каталога: процедура, гео-страница, справочная, документ — компактный шаблон */
+export function renderLivePage(p: LivePage): string {
+  const parent = p.parent ? ALL_SERVICES.find(s => s.slug === p.parent) : undefined;
+  const trail: [string, string?][] = [['Главная', '/']];
+  if (p.kind === 'procedure' || p.kind === 'hub') trail.push(['Услуги и цены', '/uslugi-i-tseny']);
+  if (parent) trail.push([parent.title, servicePath(parent)]);
+  trail.push([p.h1 ?? p.title]);
+  const siblings = parent ? childrenOf(parent.slug).filter(x => x.slug !== p.slug).slice(0, 6) : [];
+  const legal = p.kind === 'legal';
+  return `
+  <article class="sp sp--live sp--${p.kind}" data-slug="${p.slug}">
+    <header class="sp__hero sp__hero--info">
+      ${crumbs(trail)}
+      <p class="sp__kicker mono">${KIND_LABEL[p.kind]}${parent ? ` · ${esc(parent.title)}` : ''}</p>
+      <h1 class="sp__h1 sp__h1--live">${esc(p.h1 ?? p.title)}</h1>
+      ${p.lead ? `<p class="sp__lead">${esc(p.lead)}</p>` : ''}
+    </header>
+    <div class="sp__grid">
+      <div class="sp__main">
+        <section class="sp__block sp__rich${legal ? ' sp__rich--doc' : ''}">${rebase(p.body ?? '')}</section>
+        ${parent ? `<a class="sp-parent" href="${u(servicePath(parent))}" data-route>
+          <span class="mono">Направление</span><b>${esc(parent.title)}</b><span>${esc(parent.short)}</span>${ARROW}</a>` : ''}
+      </div>
+      ${legal ? '' : callAside()}
+    </div>
+    ${siblings.length ? `
+    <section class="sp-kids">
+      <p class="mono">Ещё в направлении «${esc(parent!.title)}»</p>
+      <ul>${siblings.map(k => `<li><a href="${u('/' + k.slug)}">${esc(k.title)}${ARROW}</a></li>`).join('')}</ul>
+    </section>` : ''}
+  </article>`;
+}
+
 export function renderRoute(r: Route): string {
   if (r.kind === 'service') return renderServicePage(r.service);
   if (r.kind === 'article') return renderArticlePage(r.article);
   if (r.kind === 'info') return renderInfoPage(r.page);
+  if (r.kind === 'live') return renderLivePage(r.page);
   return '';
 }
 
 export function routeMeta(r: Route): { title: string; desc: string; path: string } {
-  if (r.kind === 'service') return { title: `${r.service.h1} — «Ветеринар на связи»`, desc: r.service.lead, path: servicePath(r.service) };
+  if (r.kind === 'service') return { title: r.service.seoTitle || `${r.service.h1} — «Ветеринар на связи»`, desc: r.service.seoDesc || r.service.lead, path: servicePath(r.service) };
   if (r.kind === 'article') return { title: `${r.article.title} — «Ветеринар на связи»`, desc: excerpt(r.article), path: articlePath(r.article) };
   if (r.kind === 'info') return { title: `${r.page.title} — ветеринарная клиника «Ветеринар на связи», Раменское`, desc: r.page.desc, path: r.page.path };
+  if (r.kind === 'live') return { title: r.page.title, desc: r.page.desc || r.page.lead || '', path: livePath(r.page) };
   return { title: '', desc: '', path: '/' };
 }
 export { PAGES };

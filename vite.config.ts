@@ -1,16 +1,28 @@
 import { defineConfig, type Plugin } from 'vite';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { SERVICES, NEWS, PAGES, setBase, resolveRoute, servicePath, articlePath } from './src/data.ts';
+import { ALL_SERVICES, NEWS, PAGES, setBase, setLivePages, resolveRoute, servicePath, articlePath, livePath, NEWS_PATH, type LivePage } from './src/data.ts';
+import livePages from './src/content/pages.json' with { type: 'json' };
 import {
   renderServiceRows, renderGroupChips, renderPopularPrices, renderPriceCats, renderStory, renderStoryText,
   renderReviews, renderGallery, renderUrgent, renderNewsTeasers, renderServiceFooterLinks, renderRoute, routeMeta, esc,
+  renderHomeDirections,
 } from './src/render.ts';
+
+setLivePages(livePages as LivePage[]);
+const REDIRECT_PAGES = (livePages as LivePage[]).filter(p => p.kind === 'redirect');
 
 // База для GitHub Pages: BASE=/vetnasvyaz-next/ npm run build
 const BASE = process.env.BASE || '/';
 setBase(BASE);
 const ORIGIN = 'https://vetnasvyaz.ru';
+/** Превью (GitHub Pages) закрыто от индексации; боевая сборка (BASE=/) — открыта */
+const PREVIEW = BASE !== '/';
+/** Старые адреса → новые (на боевом сайте это делает .htaccess, здесь — страницы-перенаправления) */
+const REDIRECTS: [string, string][] = [
+  ['/onkologiya-zhivotnykh-ramenskoe', '/onkologiya'],
+  ...REDIRECT_PAGES.map(p => [livePath(p), p.to ?? NEWS_PATH] as [string, string]),
+];
 
 // Префикс базы для корневых ссылок в HTML (href/src/srcset), которые Vite не переписывает сам.
 const withBase = (html: string) => {
@@ -23,7 +35,22 @@ const withBase = (html: string) => {
 };
 
 /** Все внутренние адреса сайта — повторяют адреса действующего vetnasvyaz.ru */
-const ALL_PATHS = [...SERVICES.map(servicePath), ...PAGES.map(p => p.path), ...NEWS.map(articlePath)];
+const ALL_PATHS = [...ALL_SERVICES.map(servicePath), ...PAGES.map(p => p.path), ...NEWS.map(articlePath),
+  ...(livePages as LivePage[]).filter(p => p.kind !== 'redirect').map(livePath)];
+/** Файл для адреса: '/kardiologiya' → kardiologiya.html, '/novosti/x/' → novosti/x/index.html */
+const fileFor = (p: string) => (p.endsWith('/') ? p.slice(1) + 'index.html' : p.slice(1) + '.html');
+
+function crumbsLd(path: string, title: string) {
+  const r = resolveRoute(path)!;
+  const items: [string, string][] = [['Главная', '/']];
+  if (r.kind === 'service' || (r.kind === 'live' && (r.page.kind === 'procedure' || r.page.kind === 'hub'))) items.push(['Услуги и цены', '/uslugi-i-tseny']);
+  if (r.kind === 'live' && r.page.parent) { const s = ALL_SERVICES.find(x => x.slug === r.page.parent); if (s) items.push([s.title, servicePath(s)]); }
+  if (r.kind === 'article') items.push(['Новости', NEWS_PATH]);
+  items.push([title, path]);
+  const ld: Record<string, unknown>[] = [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: ORIGIN + p })) }];
+  if (r.kind === 'article') ld.push({ '@context': 'https://schema.org', '@type': 'Article', headline: r.article.title, mainEntityOfPage: ORIGIN + path, publisher: { '@type': 'VeterinaryCare', name: 'Ветеринар на связи' } });
+  return ld.map(x => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('');
+}
 
 function pageHtml(base: string, path: string) {
   const r = resolveRoute(path)!;
@@ -32,6 +59,10 @@ function pageHtml(base: string, path: string) {
     .replace(/<title>.*?<\/title>/, `<title>${esc(m.title)}</title>`)
     .replace(/<meta name="description" content=".*?"/, `<meta name="description" content="${esc(m.desc)}"`)
     .replace(/<link rel="canonical" href=".*?"/, `<link rel="canonical" href="${ORIGIN}${m.path}"`)
+    .replace(/<meta property="og:title" content=".*?"/, `<meta property="og:title" content="${esc(m.title)}"`)
+    .replace(/<meta property="og:description" content=".*?"/, `<meta property="og:description" content="${esc(m.desc)}"`)
+    .replace(/<meta property="og:url" content=".*?"/, `<meta property="og:url" content="${ORIGIN}${m.path}"`)
+    .replace('</head>', `${crumbsLd(m.path, r.kind === 'live' ? (r.page.h1 ?? r.page.title) : r.kind === 'service' ? r.service.title : r.kind === 'article' ? r.article.title : r.kind === 'info' ? r.page.title : '')}</head>`)
     .replace('<html lang="ru">', '<html lang="ru" data-route="page">')
     .replace(/<div id="page-view" class="page-view" hidden>[\s\S]*?<\/div><!--\/page-view-->/, `<div id="page-view" class="page-view">${renderRoute(r)}</div><!--/page-view-->`)
     .replace(/<main id="main" class="home-view">[\s\S]*?<\/main>/, '<main id="main" class="home-view" data-stub></main>');
@@ -46,12 +77,14 @@ function prerender(): Plugin {
     configureServer(server) {
       server.middlewares.use((req, _res, next) => {
         const p = (req.url || '').split('?')[0];
-        if (ALL_PATHS.some(x => x === p || x === p + '/')) req.url = '/index.html';
+        if (ALL_PATHS.some(x => x === p || x === p + '/' || x + '.html' === p)) req.url = '/index.html';
         next();
       });
     },
     transformIndexHtml(html) {
+      if (PREVIEW) html = html.replace('<meta charset="UTF-8" />', '<meta charset="UTF-8" />\n  <meta name="robots" content="noindex, nofollow" />');
       return html
+        .replace('<!--@DIRECTIONS-->', renderHomeDirections())
         .replace('<!--@SERVICES-->', renderServiceRows())
         .replace('<!--@GROUPS-->', renderGroupChips())
         .replace('<!--@PRICES-->', renderPopularPrices())
@@ -67,15 +100,21 @@ function prerender(): Plugin {
     // Пререндер всех внутренних страниц по их исходным адресам (/kardiologiya.html, /novosti/<slug>/ …)
     closeBundle() {
       const base = readFileSync(resolve(outDir, 'index.html'), 'utf8');
-      for (const p of ALL_PATHS) {
-        const file = resolve(outDir, p.endsWith('/') ? p.slice(1) + 'index.html' : p.slice(1));
+      const write = (p: string, html: string) => {
+        const file = resolve(outDir, fileFor(p));
         mkdirSync(dirname(file), { recursive: true });
-        writeFileSync(file, pageHtml(base, p));
+        writeFileSync(file, html);
+      };
+      for (const p of ALL_PATHS) write(p, pageHtml(base, p));
+      for (const [from, to] of REDIRECTS) {
+        const href = (BASE + to.slice(1)).replace(/\/+/g, '/');
+        write(from, `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="robots" content="noindex"><link rel="canonical" href="${ORIGIN}${to}"><meta http-equiv="refresh" content="0; url=${href}"><title>Перенаправление</title></head><body><a href="${href}">Перейти</a></body></html>`);
       }
-      writeFileSync(resolve(outDir, '404.html'), base);
-      // карта сайта
+      writeFileSync(resolve(outDir, '404.html'), base.replace('<title>', '<meta name="robots" content="noindex" />\n  <title>'));
+      // карта сайта — адреса действующего сайта, без перенаправлений
       const urls = ['/', ...ALL_PATHS].map(p => `<url><loc>${ORIGIN}${p}</loc></url>`).join('');
       writeFileSync(resolve(outDir, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`);
+      writeFileSync(resolve(outDir, 'robots.txt'), PREVIEW ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}/sitemap.xml\n`);
     },
   };
 }

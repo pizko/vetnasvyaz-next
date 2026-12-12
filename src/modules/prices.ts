@@ -13,9 +13,10 @@ const plural = (n: number) => {
   return m10 === 1 && m100 !== 11 ? 'позиция' : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? 'позиции' : 'позиций';
 };
 
-export function initPrices() {
-  const sec = document.querySelector<HTMLElement>('.prices');
-  if (!sec) return;
+export function initPrices(root: ParentNode = document) {
+  const sec = root.querySelector<HTMLElement>('.prices');
+  if (!sec || sec.dataset.ready) return;
+  sec.dataset.ready = '1';
   const list = sec.querySelector<HTMLElement>('.price-list')!;
   const input = sec.querySelector<HTMLInputElement>('.search input')!;
   const chips = [...sec.querySelectorAll<HTMLButtonElement>('.prices__cats .chip')];

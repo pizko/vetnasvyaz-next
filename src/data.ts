@@ -2,13 +2,15 @@
 // (собраны 19.10.2026, см. README). Используется и в браузере, и в Vite-плагине для пререндера HTML (SEO).
 import servicesRaw from './content/services.json';
 import newsRaw from './content/news.json';
+import livePricesRaw from './content/live-prices.json';
+import liveIndexRaw from './content/live-index.json';
 
 // Базовый путь сайта: '/' локально, '/vetnasvyaz-next/' на GitHub Pages.
 let BASE = '/';
 export const setBase = (b: string) => { BASE = b.endsWith('/') ? b : b + '/'; };
 /** Абсолютный путь с учётом базы: u('/img/x.webp') → '/base/img/x.webp' */
 export const u = (p: string) => BASE + p.replace(/^\//, '');
-/** Путь относительно базы: '/base/kardiologiya.html' → '/kardiologiya.html' */
+/** Путь относительно базы: '/base/kardiologiya' → '/kardiologiya' */
 export const rel = (p: string) => (p.startsWith(BASE) ? '/' + p.slice(BASE.length) : p);
 
 export const CONTACT = {
@@ -38,18 +40,61 @@ export interface PriceRow { n: string; v: number }
 export interface Service {
   slug: string; group: Group; kicker: string; title: string; short: string;
   h1: string; lead: string; img: string; blocks: Block[]; prices: PriceRow[];
+  /** Дополнительный текст с действующего сайта (очищенный HTML) */
+  html?: string;
+  /** false — страница есть, но в каталог 27 направлений не входит */
+  catalog?: boolean;
+  /** Title и Description действующего сайта */
+  seoTitle?: string; seoDesc?: string;
 }
-export const SERVICES = servicesRaw as Service[];
-export const servicePath = (s: Service) => `/${s.slug}.html`;
+/** Все страницы направлений (включая те, что не входят в каталог) */
+export const ALL_SERVICES = servicesRaw as Service[];
+/** 27 направлений каталога — порядок как на действующем сайте */
+export const SERVICES = ALL_SERVICES.filter(s => s.catalog !== false);
+// Адреса — как на действующем vetnasvyaz.ru: без .html (/kardiologiya), статьи — /novosti/<slug>/
+export const servicePath = (s: { slug: string }) => `/${s.slug}`;
+
+/** 12 направлений для сетки на главной (фото подобраны без повторов) */
+export const HOME_DIRECTIONS: { slug: string; label?: string; img?: string }[] = [
+  { slug: 'vakcinaciya-priem-chipirovanie', label: 'Вакцинация', img: 'live/privivka' },
+  { slug: 'gerpetologiya' },
+  { slug: 'dermatologiya-endokrinologiya', label: 'Дерматология', img: 'svc-4' },
+  { slug: 'kardiologiya', img: 'vns/vet-lab' },
+  { slug: 'kastraciya-sterilizaciya', img: 'live/147852558_41413270' },
+  { slug: 'onkologiya', img: 'live/164135082_48522741' },
+  { slug: 'stacionar', img: 'vns/stationary' },
+  { slug: 'uzi', img: 'vns/exam-cat' },
+  { slug: 'hirurgiya', img: 'news/14' },
+  { slug: 'stomatologiya', img: 'news/chistka_zubov' },
+  { slug: 'laboratoriya-vns', img: 'news/166094096_157089372' },
+  { slug: 'ritualnye-uslugi', img: 'svc-8' },
+];
+
+/** Страницы действующего сайта вне каталога: узкие процедуры, гео-страницы, справочные, документы */
+export interface LivePage {
+  slug: string; kind: 'procedure' | 'geo' | 'info' | 'hub' | 'legal' | 'redirect';
+  title: string; desc?: string; h1?: string; lead?: string; body?: string; parent?: string | null;
+  prices?: PriceRow[]; links?: [string, string][]; to?: string;
+}
+// Тексты этих страниц нужны только при пререндере (vite.config.ts вызывает setLivePages) — в клиентский бандл
+// не попадают; в браузере переход на такую страницу — обычная загрузка готового HTML.
+export let LIVE_PAGES: LivePage[] = [];
+/** Лёгкий индекс тех же страниц (адрес, заголовок, родитель) — нужен и в браузере для блоков «Процедуры направления» */
+export const LIVE_INDEX = liveIndexRaw as { slug: string; kind: LivePage['kind']; title: string; parent: string | null }[];
+export const childrenOf = (slug: string) => LIVE_INDEX.filter(p => p.parent === slug && p.kind === 'procedure');
+export const setLivePages = (p: LivePage[]) => { LIVE_PAGES = p; };
+export const livePath = (p: LivePage) => `/${p.slug}`;
 
 export interface Article { slug: string; title: string; date: string; cover: string; body: [string, string][] }
 export const NEWS = newsRaw as Article[];
 export const articlePath = (a: Article) => `/novosti/${a.slug}/`;
+export const NEWS_PATH = '/novosti/';
 
 export const fmt = (v: number) => v.toLocaleString('ru-RU').replace(/ | /g, ' ') + ' ₽';
 
 /** Все строки прайса с указанием услуги — для поиска на главной */
-export const ALL_PRICES = SERVICES.flatMap(s => s.prices.map(p => ({ ...p, slug: s.slug, title: s.title, group: s.group })));
+export const ALL_PRICES = [...SERVICES, ...(livePricesRaw as { slug: string; title: string; group: Group; prices: PriceRow[] }[])]
+  .flatMap(s => s.prices.map(p => ({ ...p, slug: s.slug, title: s.title, group: s.group })));
 
 // Популярные позиции для первого экрана прайса (точные названия из прайса клиники)
 const POPULAR_NAMES = [
@@ -139,23 +184,30 @@ export const VACANCIES = {
 /** Отдельные страницы сайта (адреса — как на действующем сайте) */
 export interface InfoPage { path: string; title: string; h1: string; desc: string; kind: 'about' | 'contacts' | 'catalog' | 'news' | 'vacancies' }
 export const PAGES: InfoPage[] = [
-  { path: '/o-kompanii.html', title: 'О компании', h1: 'О клинике', desc: 'Ветеринарная клиника «Ветеринар на связи» в Раменском: лечение, диагностика, хирургия и реабилитация животных.', kind: 'about' },
-  { path: '/uslugi-i-tseny.html', title: 'Услуги и цены', h1: 'Услуги и цены', desc: 'Услуги и цены ветеринарной клиники в Раменском: диагностика, вакцинация, хирургия, стоматология, стационар и другие направления.', kind: 'catalog' },
-  { path: '/novosti.html', title: 'Новости', h1: 'Новости и полезные статьи', desc: 'Полезные материалы о здоровье, диагностике и уходе за питомцами от клиники «Ветеринар на связи».', kind: 'news' },
-  { path: '/vakansii.html', title: 'Вакансии', h1: 'Вакансии', desc: 'Вакансии ветеринарной клиники «Ветеринар на связи» в Раменском: ассистент, ветеринарный врач, администратор.', kind: 'vacancies' },
-  { path: '/contacts.html', title: 'Контакты', h1: 'Контакты клиники', desc: 'Адрес, телефон и круглосуточный режим работы ветеринарной клиники «Ветеринар на связи» в Раменском.', kind: 'contacts' },
+  { path: '/o-kompanii', title: 'О компании', h1: 'О клинике', desc: 'Ветеринарная клиника «Ветеринар на связи» в Раменском: лечение, диагностика, хирургия и реабилитация животных.', kind: 'about' },
+  { path: '/uslugi-i-tseny', title: 'Услуги и цены', h1: 'Услуги и цены', desc: 'Услуги и цены ветеринарной клиники в Раменском: диагностика, вакцинация, хирургия, стоматология, стационар и другие направления.', kind: 'catalog' },
+  { path: '/novosti/', title: 'Новости', h1: 'Новости и полезные статьи', desc: 'Полезные материалы о здоровье, диагностике и уходе за питомцами от клиники «Ветеринар на связи».', kind: 'news' },
+  { path: '/vakansii', title: 'Вакансии', h1: 'Вакансии', desc: 'Вакансии ветеринарной клиники «Ветеринар на связи» в Раменском: ассистент, ветеринарный врач, администратор.', kind: 'vacancies' },
+  { path: '/contacts', title: 'Контакты', h1: 'Контакты клиники', desc: 'Адрес, телефон и круглосуточный режим работы ветеринарной клиники «Ветеринар на связи» в Раменском.', kind: 'contacts' },
 ];
 
 /** Таблица маршрутов: путь → что показывать */
-export type Route = { kind: 'home' } | { kind: 'service'; service: Service } | { kind: 'article'; article: Article } | { kind: 'info'; page: InfoPage };
+export type Route = { kind: 'home' } | { kind: 'service'; service: Service } | { kind: 'article'; article: Article }
+  | { kind: 'info'; page: InfoPage } | { kind: 'live'; page: LivePage };
+/** Старые адреса новой версии → действующие адреса сайта */
+const ALIASES: Record<string, string> = { '/onkologiya-zhivotnykh-ramenskoe': '/onkologiya', '/novosti': '/novosti/' };
 export function resolveRoute(path: string): Route | null {
-  const p = rel(path).replace(/index\.html$/, '');
+  let p = rel(path).replace(/index\.html$/, '').replace(/\.html$/, '');
   if (p === '/' || p === '') return { kind: 'home' };
-  const s = SERVICES.find(x => servicePath(x) === p);
+  p = ALIASES[p] ?? p;
+  const bare = p.replace(/\/$/, '');
+  const s = ALL_SERVICES.find(x => servicePath(x) === bare);
   if (s) return { kind: 'service', service: s };
   const a = NEWS.find(x => articlePath(x) === p || articlePath(x) === p + '/');
   if (a) return { kind: 'article', article: a };
-  const page = PAGES.find(x => x.path === p);
+  const page = PAGES.find(x => x.path === p || x.path === bare);
   if (page) return { kind: 'info', page };
+  const lp = LIVE_PAGES.find(x => livePath(x) === bare && x.kind !== 'redirect');
+  if (lp) return { kind: 'live', page: lp };
   return null;
 }

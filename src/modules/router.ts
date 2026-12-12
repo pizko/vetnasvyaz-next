@@ -1,11 +1,13 @@
 // Маршрутизация с переходами-шторками: главная ⇄ внутренние страницы (адреса как на vetnasvyaz.ru:
-// /kardiologiya.html, /novosti/<slug>/, /contacts.html …). История браузера работает (pushState/popstate),
+// /kardiologiya, /novosti/<slug>/, /contacts …). История браузера работает (pushState/popstate),
 // прямые ссылки отдают пререндеренный HTML.
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import type Lenis from 'lenis';
 import { resolveRoute, CONTACT, type Route } from '../data';
 import { renderRoute, routeMeta } from '../render';
+import { initPrices } from './prices';
+import { initFinder } from './finder';
 
 const HOME_TITLE = document.title;
 const HOME_DESC = document.querySelector('meta[name="description"]')?.getAttribute('content') ?? '';
@@ -17,6 +19,8 @@ const label = (r: Route) =>
 
 /** Поиск по прайсу внутри страницы направления */
 function enhancePage(root: HTMLElement) {
+  initFinder(root);
+  initPrices(root);
   const box = root.querySelector<HTMLElement>('[data-sp-prices]');
   if (!box) return;
   const input = box.querySelector<HTMLInputElement>('input')!;
@@ -92,8 +96,8 @@ export function initRouter(lenis: Lenis | null, reduce: boolean, hooks: Hooks) {
     document.documentElement.dataset.route = 'page';
     const m = routeMeta(r);
     setMeta(m.title, m.desc, m.path);
-    scrollTo(0, true);
     enhancePage(page);
+    scrollTo(location.hash && page.querySelector(location.hash) ? location.hash : 0, true);
     ScrollTrigger.refresh();
     hooks.onPage(page);
     animatePage();

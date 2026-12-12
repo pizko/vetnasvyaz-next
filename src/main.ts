@@ -6,6 +6,7 @@ import './styles/base.css';
 import './styles/hero.css';
 import './styles/sections.css';
 import './styles/vns.css';
+import './styles/finish.css';
 import './styles/responsive.css';
 
 import gsap from 'gsap';
@@ -21,7 +22,6 @@ import { initServices } from './modules/services';
 import { initStory } from './modules/story';
 import { initHelper } from './modules/helper';
 import { initArea } from './modules/area';
-import { initPrices } from './modules/prices';
 import { initScenes } from './modules/scenes';
 import { initGallery } from './modules/gallery';
 import { initReviews } from './modules/reviews';
@@ -61,7 +61,6 @@ async function boot() {
     safe('story', () => !reduce && initStory());
     safe('helper', initHelper);
     safe('area', initArea);
-    safe('prices', initPrices);
     safe('scenes', () => !reduce && initScenes());
     safe('gallery', () => initGallery(reduce));
     safe('reviews', () => initReviews(reduce));
