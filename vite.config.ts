@@ -56,6 +56,7 @@ function pageHtml(base: string, path: string) {
   const r = resolveRoute(path)!;
   const m = routeMeta(r);
   return base
+    .replace(/<link[^>]*rel="preload"[^>]*hero-dog[^>]*>/g, '')
     .replace(/<title>.*?<\/title>/, `<title>${esc(m.title)}</title>`)
     .replace(/<meta name="description" content=".*?"/, `<meta name="description" content="${esc(m.desc)}"`)
     .replace(/<link rel="canonical" href=".*?"/, `<link rel="canonical" href="${ORIGIN}${m.path}"`)
@@ -110,7 +111,7 @@ function prerender(): Plugin {
         const href = (BASE + to.slice(1)).replace(/\/+/g, '/');
         write(from, `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="robots" content="noindex"><link rel="canonical" href="${ORIGIN}${to}"><meta http-equiv="refresh" content="0; url=${href}"><title>Перенаправление</title></head><body><a href="${href}">Перейти</a></body></html>`);
       }
-      writeFileSync(resolve(outDir, '404.html'), base.replace('<title>', '<meta name="robots" content="noindex" />\n  <title>'));
+      writeFileSync(resolve(outDir, '404.html'), `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Страница не найдена — Ветеринар на связи</title><style>body{background:#f4f1e9;color:#101414;margin:12vh 8vw;font:18px/1.6 sans-serif}h1{font:600 clamp(38px,6vw,90px)/1.1 Georgia}a{color:inherit;margin-right:2rem;display:inline-block}input,button{padding:12px;font:inherit;max-width:100%;box-sizing:border-box}button{background:#cbf36b;cursor:pointer}</style></head><body><main>ВЕТЕРИНАР НА СВЯЗИ / 404<h1>Страница не найдена</h1><form action="${BASE}uslugi-i-tseny"><input aria-label="Услуга" placeholder="Название услуги" name="q"><button>Найти</button></form><p><a href="${BASE}">На главную</a><a href="${BASE}uslugi-i-tseny">Все услуги и цены</a></p></main></body></html>`);
       // карта сайта — адреса действующего сайта, без перенаправлений
       const urls = ['/', ...ALL_PATHS].map(p => `<url><loc>${ORIGIN}${p}</loc></url>`).join('');
       writeFileSync(resolve(outDir, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`);

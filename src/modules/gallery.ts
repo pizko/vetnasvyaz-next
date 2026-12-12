@@ -20,8 +20,6 @@ export function initGallery(reduce: boolean) {
   });
   tl.to(track, { x: () => -dist(), duration: 1 }, 0);
   items.forEach((it, i) => {
-    const img = it.querySelector('img');
-    tl.fromTo(img, { xPercent: -12 }, { xPercent: 12, duration: 1 }, 0);
     tl.fromTo(it, { y: i % 2 ? 60 : -30, rotate: i % 2 ? 1.5 : -1.5 }, { y: i % 2 ? -40 : 30, rotate: 0, duration: 1 }, 0);
   });
 }

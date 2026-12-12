@@ -82,7 +82,6 @@ export function initRouter(lenis: Lenis | null, reduce: boolean, hooks: Hooks) {
     const fig = page.querySelector('.sp__fig, .art__cover');
     if (fig) {
       gsap.fromTo(fig, { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)', duration: 1.4, delay: .3, ease: 'expo.inOut' });
-      gsap.fromTo(fig.querySelector('img'), { scale: 1.3 }, { scale: 1, duration: 1.8, delay: .3, ease: 'expo.out' });
     }
     gsap.from(page.querySelectorAll('.sp__block, .sp-prices, .cat__group, .news-row, .vac__role, .ct__item'), {
       y: 40, opacity: 0, duration: 1, stagger: .04, delay: .5, ease: 'expo.out',

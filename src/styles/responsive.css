@@ -186,3 +186,41 @@
   .sp__fig { grid-column: 1; grid-row: auto; margin-top: 30px; aspect-ratio: 4 / 4; }
   .sp__grid { grid-template-columns: 1fr; }
 }
+
+/* Keep the subject inside the frame while the gallery track moves. */
+.gal__img img { width:100%; margin:0; }
+.gal__img img[src*="exam-cat"] { object-position: 16% center; }
+.sp__fig:has(img:is([src*="stationary"],[src*="team-records"],[src*="vet-lab"],[src*="exam-cat"])) { aspect-ratio:auto; width:100%; }
+.sp__fig img:is([src*="stationary"],[src*="team-records"],[src*="vet-lab"],[src*="exam-cat"]) { height:auto; display:block; }
+.sp__fig img[src*="vet-ginger"] { object-position: 30% center; }
+.gal__pin { overflow:clip; }
+.dir > a { grid-template-columns:repeat(2,minmax(0,1fr)); height:auto; }
+.dir__name { grid-column:1/-1; line-height:1.1; }
+.dir:has(img[src*="exam-cat"]) img { object-position:20% center; }
+.quicklink { display:inline-block; text-decoration:underline; text-underline-offset:4px; padding-block:12px; font-size:16px; }
+.related { margin-block:32px; border-top:1px solid var(--line-l); padding-top:20px; }
+.related ul { display:flex; flex-wrap:wrap; gap:0 24px; }
+.sp-prices,#prices { scroll-margin-top:90px; }
+.price__cat { white-space:normal; overflow-wrap:anywhere; opacity:.72; }
+.search,.search input,.prices__head>*,.prices__controls>* { min-width:0; }
+@media(max-width:767px){
+ .dir > a { padding:9px; }
+ .dir .dir__name { font-size:clamp(15px,4.35vw,23px); }
+ .dir--long .dir__name {font-size:clamp(14px,4vw,21px)}
+ .reviews__nav {gap:10px;justify-content:space-between}
+ .reviews__dots {gap:5px}
+ .reviews__dots i {width:13px}
+ .reviews__dots i.is-on {width:30px}
+ .reviews__btn {color:var(--ink);border-color:currentColor}
+ .prices--page .prices__title {font-size:min(9vw,54px)}
+ .prices__head,.prices__controls {grid-template-columns:minmax(0,1fr)}
+ .sort {flex-wrap:wrap;justify-content:space-between}
+ .sort .mono {flex-basis:100%}
+ .dock {grid-template-columns:repeat(3,minmax(44px,1fr)) minmax(112px,2.1fr);gap:3px}
+ .dock__call {font-size:clamp(12px,3.55vw,14px);gap:6px;letter-spacing:0}
+ html {scroll-padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+ .area__panel-name {overflow-wrap:anywhere;font-size:min(8vw,40px)}
+ .area__map,.area__panel {min-width:0}
+ .area__svg {overflow:hidden}
+ .mk-label--main {font-size:24px;opacity:1}
+}

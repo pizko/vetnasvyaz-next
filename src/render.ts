@@ -49,7 +49,7 @@ export function renderServiceRows(): string {
       <div class="svc__panel-in">
         <figure class="svc__fig">${img(s.img, s.title, '', '(max-width: 768px) 90vw, 30vw')}</figure>
         <div class="svc__body">
-          <p class="svc__lead">${esc(s.lead)}</p>
+          <p class="svc__lead">${esc(s.lead)}${s.prices.length ? '<br><a class="quicklink" href="#service-prices">К ценам ↓</a>' : ''}</p>
           ${s.prices.length ? `<ul class="svc__mini">${s.prices.slice(0, 4).map(p => `<li><span>${esc(p.n)}</span><b>${fmt(p.v)}</b></li>`).join('')}</ul>
           <p class="mono svc__more">${s.prices.length} позиций в прайсе направления</p>` : `<p class="svc__note">${esc(s.short)}</p>`}
           <div class="svc__actions">
@@ -181,6 +181,7 @@ const callAside = (title = 'Запись по телефону') => `
 export function renderServicePage(s: Service): string {
   const idx = Math.max(0, SERVICES.indexOf(s));
   const next = SERVICES[(idx + 1) % SERVICES.length];
+  const catalog = s.slug === "hirurgiya";
   const kids = childrenOf(s.slug);
   const mp = minPrice(s);
   return `
@@ -198,7 +199,7 @@ export function renderServicePage(s: Service): string {
         ${s.blocks.map(renderBlock).join('')}
         ${s.html ? `<section class="sp__block sp__rich">${rebase(s.html)}</section>` : ''}
         ${s.prices.length ? `
-        <section class="sp-prices" data-sp-prices>
+        <section id="service-prices" class="sp-prices" data-sp-prices>
           <div class="sp-prices__head">
             <h2>Цены: ${esc(s.title.toLowerCase())}</h2>
             <label class="search"><span class="sr-only">Поиск по прайсу направления</span>
@@ -222,9 +223,9 @@ export function renderServicePage(s: Service): string {
       <h2 id="kids-${s.slug}">${esc(s.title)}: отдельные услуги</h2>
       <ul>${kids.map(k => `<li><a href="${u('/' + k.slug)}">${esc(k.title)}${ARROW}</a></li>`).join('')}</ul>
     </section>` : ''}
-    <a class="sp__next" href="${u(servicePath(next))}" data-route data-cursor="link">
-      <span class="mono">Следующее направление — ${num(SERVICES.indexOf(next))}</span>
-      <span class="sp__next-title">${esc(next.title)} ${ARROW}</span>
+    <a class="sp__next" href="${u(catalog ? "/uslugi-i-tseny" : servicePath(next))}" data-route data-cursor="link">
+      <span class="mono">${catalog ? 'Каталог' : 'Следующее направление — ' + num(SERVICES.indexOf(next))}</span>
+      <span class="sp__next-title">${catalog ? 'Все услуги и цены' : esc(next.title)} ${ARROW}</span>
     </a>
   </article>`;
 }
@@ -278,6 +279,7 @@ export function renderInfoPage(p: InfoPage): string {
       <div class="ct__item"><p class="mono">График работы</p><p class="ct__big">${CONTACT.hours}</p></div>
     </div>
     <section class="sp__block ct__tips"><p class="mono">( 01 )</p><h2>Что удобно уточнить перед визитом</h2><ul class="sp__list">${VISIT_TIPS.map(t => `<li>${t}</li>`).join('')}</ul></section>
+    <section class="related"><h2 class="mono">Как добраться и подготовиться к визиту</h2><ul><li><a class="quicklink" href="${u('/veterinar-ramenskoe-priem-v-klinike-bez-vyezda')}">Приём ветеринара в клинике в Раменском →</a></li><li><a class="quicklink" href="${u('/vetklinika-konstantinovo-ramenskoe-vecher-5-min')}">Ветклиника в Константиново →</a></li><li><a class="quicklink" href="${u('/vetklinika-ramenskiy-rayon-10-min-blizhayshaya')}">Ветклиника в Раменском районе →</a></li><li><a class="quicklink" href="${u('/vetklinika-shchenki-kotyata-paket-pervyy')}">Первый приём щенка и котёнка в Раменском →</a></li><li><a class="quicklink" href="${u('/vetklinika-yuzhnyy-rayon-ramenskoe-3-min-trans-fer')}">Ветклиника в Южном районе →</a></li></ul></section>
     <div class="ct__map"><iframe src="https://yandex.ru/map-widget/v1/?um=constructor%3A12c6f83f62633c0e3e8d6a48d06744f5b1911b877c4178e68e373911f8e94fb7&amp;source=constructor" title="«Ветеринар на связи» на карте" loading="lazy"></iframe></div>
   </article>`;
 
@@ -287,8 +289,9 @@ export function renderInfoPage(p: InfoPage): string {
     <div class="finder" data-finder>
       <label class="search search--big"><span class="sr-only">Найти направление или процедуру</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.5"/></svg>
-        <input type="search" name="q" placeholder="Например, «узи», «прививка», «зубы», «кастрация кота»" autocomplete="off" enterkeyhint="search">
+        <input type="search" name="q" placeholder="Услуга или процедура" autocomplete="off" enterkeyhint="search">
       </label>
+      <a class="quicklink" href="#prices" data-price-jump>Искать в прайсе ↓</a>
       <div class="chips finder__groups" role="group" aria-label="Группы направлений">${GROUPS.map((g, i) => `<button type="button" class="chip${i === 0 ? ' is-active' : ''}" data-group="${g.id}" aria-pressed="${i === 0}">${g.label}</button>`).join('')}</div>
       <p class="finder__status mono" role="status" aria-live="polite"></p>
       <div class="finder__procs" hidden><p class="mono">Отдельные процедуры</p><ul></ul></div>
@@ -304,6 +307,7 @@ export function renderInfoPage(p: InfoPage): string {
           <span class="cat__t">${esc(s.title)}</span><span class="cat__d">${esc(s.short)}</span><span class="cat__p">${minPrice(s) ? 'от ' + fmt(minPrice(s)) : s.kicker}</span></a></li>`).join('')}</ul>
       </section>`).join('')}
     </div>
+    <section class="related"><h2 class="mono">Дополнительно</h2><ul><li><a class="quicklink" href="${u('/diagnostika')}">Диагностика →</a></li><li><a class="quicklink" href="${u('/infuzionnaya-terapiya-kapelnitsy-ves')}">Инфузионная терапия →</a></li></ul></section>
     ${renderPriceExplorer()}
   </article>`;
 
@@ -311,6 +315,7 @@ export function renderInfoPage(p: InfoPage): string {
   <article class="sp">
     ${infoHeader(p, `${NEWS.length}`, p.desc)}
     <ul class="news-list news-list--page">${NEWS.map(newsRow).join('')}</ul>
+    <section class="related"><h2 class="mono">Полезные материалы</h2><ul><li><a class="quicklink" href="${u('/5-zabluzhdenij-vladelcev-domashnih-zhivotnyh')}">Собаки →</a></li><li><a class="quicklink" href="${u('/chem-zanimaetsya-veterinar')}">Ветеринары г. Раменское →</a></li><li><a class="quicklink" href="${u('/dlya-chego-nuzhna-vakcinaciya')}">Для чего нужна вакцинация? →</a></li><li><a class="quicklink" href="${u('/doverie')}">Лечение животных →</a></li></ul></section>
   </article>`;
 
   // vacancies

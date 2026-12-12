@@ -37,5 +37,4 @@ export function initScenes() {
   gsap.from('.manifest__facts li', { y: 40, opacity: 0, duration: 1.2, stagger: .08, ease: 'expo.out', scrollTrigger: { trigger: '.manifest__facts', start: 'top 90%', once: true } });
 
   // Строки услуг «въезжают» при появлении
-  gsap.from('.svc', { y: 50, opacity: 0, duration: 1.2, stagger: .06, ease: 'expo.out', scrollTrigger: { trigger: '.svc-list', start: 'top 85%', once: true } });
 }

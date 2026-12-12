@@ -67,7 +67,7 @@ export function initArea() {
   mk.setAttribute('class', 'mk is-active');
   mk.innerHTML = `<circle class="mk-ring" cx="${cx}" cy="${cy}" r="18"/><circle class="mk-ring mk-ring--2" cx="${cx}" cy="${cy}" r="18"/>
     <circle class="mk-dot" cx="${cx}" cy="${cy}" r="9"/>
-    <text class="mk-label mk-label--main" x="${cx + 22}" y="${cy + 46}">Ветеринар на связи</text>
+    <text class="mk-label mk-label--main" text-anchor="middle" x="${cx}" y="${cy + 65}">Ветеринар на связи</text>
     <text class="mk-id" x="${cx + 22}" y="${cy + 66}">Красноармейская, 13Б · 24/7</text>`;
   g.append(mk);
 

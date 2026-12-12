@@ -58,7 +58,10 @@ export function initPrices(root: ParentNode = document) {
   };
 
   let to = 0;
-  input.addEventListener('input', () => { clearTimeout(to); to = window.setTimeout(() => { q = input.value; shown = PAGE; render(); }, 140); });
+  input.addEventListener('input', () => { clearTimeout(to); to = window.setTimeout(() => { q = input.value;
+    cat = 'popular';
+    chips.forEach((x,i) => { x.classList.toggle('is-active', !q && !i); x.setAttribute('aria-pressed', String(!q && !i)); });
+    shown = PAGE; render(); }, 140); });
   chips.forEach(c => c.addEventListener('click', () => {
     cat = c.dataset.cat!; shown = PAGE;
     chips.forEach(x => { x.classList.toggle('is-active', x === c); x.setAttribute('aria-pressed', String(x === c)); });

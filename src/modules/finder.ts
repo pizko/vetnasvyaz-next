@@ -69,7 +69,7 @@ export function initFinder(root: ParentNode = document) {
       li.hidden = !ok; if (ok) n++;
     });
     groups.forEach(g => { g.hidden = ![...g.querySelectorAll('li')].some(li => !li.hidden); });
-    const found = q ? procHay.filter(x => matches(x.h, q)).slice(0, 12) : [];
+    const found = q ? procHay.filter(x => matches(x.h, q)) : [];
     procList.innerHTML = found.map(({ p }) => `<li><a href="${u('/' + p.slug)}">${p.title.replace(/</g, '&lt;')}</a></li>`).join('');
     procs.hidden = !found.length;
     empty.hidden = n + found.length > 0;
@@ -93,6 +93,16 @@ export function initFinder(root: ParentNode = document) {
     input.value = ''; group = 'all';
     chips.forEach((x, i) => { x.classList.toggle('is-active', i === 0); x.setAttribute('aria-pressed', String(i === 0)); });
     run(); input.focus();
+  });
+  box.querySelector('[data-price-jump]')?.addEventListener('click', e => {
+    e.preventDefault();
+    clearTimeout(t); run();
+    const price = root.querySelector<HTMLInputElement>('.prices input[type=search]');
+    if (price) { price.value = input.value; price.dispatchEvent(new Event('input'));
+      history.replaceState(history.state, '', location.pathname + location.search + '#prices');
+      price.focus({preventScroll:true});
+      root.querySelector('#prices')?.scrollIntoView();
+    }
   });
   const q0 = new URL(location.href).searchParams.get('q');
   if (q0) { input.value = q0; run(false); }
