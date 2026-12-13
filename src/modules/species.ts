@@ -122,7 +122,7 @@ export function initSpecies() {
   });
 
   // WebGL
-  const ctx = createGL(canvas, 1.75);
+  const ctx = createGL(canvas, 1.25);
   let loop: ReturnType<typeof visibleLoop> | null = null;
   if (!ctx) return;
   const { gl } = ctx;

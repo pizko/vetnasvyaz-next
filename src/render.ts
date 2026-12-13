@@ -280,7 +280,7 @@ export function renderInfoPage(p: InfoPage): string {
     </div>
     <section class="sp__block ct__tips"><p class="mono">( 01 )</p><h2>Что удобно уточнить перед визитом</h2><ul class="sp__list">${VISIT_TIPS.map(t => `<li>${t}</li>`).join('')}</ul></section>
     <section class="related"><h2 class="mono">Как добраться и подготовиться к визиту</h2><ul><li><a class="quicklink" href="${u('/veterinar-ramenskoe-priem-v-klinike-bez-vyezda')}">Приём ветеринара в клинике в Раменском →</a></li><li><a class="quicklink" href="${u('/vetklinika-konstantinovo-ramenskoe-vecher-5-min')}">Ветклиника в Константиново →</a></li><li><a class="quicklink" href="${u('/vetklinika-ramenskiy-rayon-10-min-blizhayshaya')}">Ветклиника в Раменском районе →</a></li><li><a class="quicklink" href="${u('/vetklinika-shchenki-kotyata-paket-pervyy')}">Первый приём щенка и котёнка в Раменском →</a></li><li><a class="quicklink" href="${u('/vetklinika-yuzhnyy-rayon-ramenskoe-3-min-trans-fer')}">Ветклиника в Южном районе →</a></li></ul></section>
-    <div class="ct__map"><iframe src="https://yandex.ru/map-widget/v1/?um=constructor%3A12c6f83f62633c0e3e8d6a48d06744f5b1911b877c4178e68e373911f8e94fb7&amp;source=constructor" title="«Ветеринар на связи» на карте" loading="lazy"></iframe></div>
+    <div class="ct__map ymap" data-ymap><a class="ymap__ph" href="${CONTACT.route}" target="_blank" rel="noopener"><span class="mono">Карта загружается…</span><b>Открыть в Яндекс Картах</b></a></div>
   </article>`;
 
   if (p.kind === 'catalog') return `

@@ -6,7 +6,7 @@
 .hero__light {
   position: absolute; left: 50%; top: 46%; width: 90vmax; height: 90vmax; transform: translate(-50%, -50%);
   background: radial-gradient(closest-side, rgba(201, 118, 62, .30), rgba(201, 118, 62, .08) 45%, transparent 72%);
-  filter: blur(10px);
+  will-change: transform, opacity;
 }
 .hero__light--2 { left: 18%; top: 85%; width: 70vmax; height: 70vmax; background: radial-gradient(closest-side, rgba(168, 185, 172, .14), transparent 70%); }
 

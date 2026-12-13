@@ -131,3 +131,32 @@
   .dir__img img, .dir > a::after, .dir__go, .dir__type, .dir__name { transition: none !important; }
   .dir > a:hover .dir__img img { transform: none; }
 }
+
+/* --- Живая карта Яндекса в палитре сайта --- */
+.ymap { position: relative; overflow: hidden; background: #0d1111; border: 1px solid var(--line-d); min-height: 380px; }
+.area__map.ymap { aspect-ratio: 5 / 4; align-self: stretch; }
+.ct__map.ymap { border-color: var(--line-l); }
+.ymap__canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 1s var(--ease-out); }
+.ymap.is-ready .ymap__canvas { opacity: 1; }
+.ymap.is-ready .ymap__ph { opacity: 0; pointer-events: none; }
+.ymap__ph { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; text-align: center; color: var(--ivory); transition: opacity .6s; }
+.ct__map .ymap__ph { color: var(--ink); }
+.ymap__ph .mono { opacity: .5; }
+.ymap__ph b { font-family: var(--f-display); font-size: clamp(20px, 2vw, 30px); text-decoration: underline; text-underline-offset: 4px; }
+/* перекраска: только подложка (дома, дороги), маркер и подписи — свои */
+.ymap [class*="ground-pane"] { filter: grayscale(1) invert(1) brightness(.78) contrast(1.15) sepia(.25) hue-rotate(40deg) saturate(.55); }
+.ymap [class*="copyrights-pane"] { filter: grayscale(1) invert(.85); opacity: .6; }
+.ymap [class*="controls-pane"] { filter: invert(.92) hue-rotate(180deg) contrast(.9); }
+.has-cursor .ymap, .has-cursor .ymap * { cursor: auto !important; }
+.ymap.is-fallback iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; filter: grayscale(1) invert(.92) contrast(.95) sepia(.2) hue-rotate(40deg); }
+/* маркер клиники */
+.ymk { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.ymk__dot { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 4px #101414, 0 0 0 5px var(--lime); }
+.ymk__pulse { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--lime); animation: ymk-pulse 2.4s cubic-bezier(.16, 1, .3, 1) infinite; }
+.ymk__pulse--2 { animation-delay: 1.2s; }
+@keyframes ymk-pulse { from { transform: scale(.5); opacity: .9; } to { transform: scale(2.6); opacity: 0; } }
+.ymk__label { position: absolute; left: 22px; top: -24px; display: grid; gap: 2px; white-space: nowrap; padding: 8px 12px; background: var(--lime); color: var(--black); font-size: 12px; line-height: 1.25; }
+.ymk__label strong { font-family: var(--f-display); font-size: 16px; font-weight: 700; }
+@media (max-width: 1024px) { .area__map.ymap { aspect-ratio: 4 / 3; } }
+@media (max-width: 600px) { .ymap { min-height: 340px; } .area__map.ymap { aspect-ratio: 4 / 5; } .ymk__label { left: -70px; top: 22px; } }
+@media (prefers-reduced-motion: reduce) { .ymk__pulse { animation: none; opacity: .4; } }

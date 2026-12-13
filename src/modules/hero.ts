@@ -5,7 +5,9 @@ import gsap from 'gsap';
 export function runIntro(reduce: boolean): Promise<void> {
   const intro = document.querySelector<HTMLElement>('.intro');
   if (!intro) return Promise.resolve();
-  if (reduce || new URLSearchParams(location.search).has('nointro')) { intro.remove(); return Promise.resolve(); }
+  const seen = (() => { try { return sessionStorage.getItem('vns-intro') === '1'; } catch { return false; } })();
+  try { sessionStorage.setItem('vns-intro', '1'); } catch { /* приватный режим */ }
+  if (reduce || seen || new URLSearchParams(location.search).has('nointro')) { intro.remove(); return Promise.resolve(); }
   const num = intro.querySelector<HTMLElement>('.intro__num')!;
   const bar = intro.querySelector<HTMLElement>('.intro__bar i')!;
   const img = document.querySelector<HTMLImageElement>('.hero__dog img')!;
@@ -16,14 +18,14 @@ export function runIntro(reduce: boolean): Promise<void> {
   const c = { v: 0 };
   return new Promise(resolve => {
     // счётчик идёт до 80, ждёт загрузку, затем добегает до 100
-    const t1 = gsap.to(c, { v: 80, duration: 1, ease: 'power2.inOut', onUpdate: () => { num.textContent = String(Math.round(c.v)).padStart(3, '0'); bar.style.transform = `scaleX(${c.v / 100})`; } });
+    const t1 = gsap.to(c, { v: 80, duration: .55, ease: 'power2.inOut', onUpdate: () => { num.textContent = String(Math.round(c.v)).padStart(3, '0'); bar.style.transform = `scaleX(${c.v / 100})`; } });
     ready.then(() => t1.then(() => {
       gsap.to(c, {
-        v: 100, duration: .45, ease: 'power3.out',
+        v: 100, duration: .3, ease: 'power3.out',
         onUpdate: () => { num.textContent = String(Math.round(c.v)).padStart(3, '0'); bar.style.transform = `scaleX(${c.v / 100})`; },
         onComplete: () => {
-          gsap.to(intro, { clipPath: 'inset(0 0 100% 0)', duration: 1.1, ease: 'expo.inOut', onComplete: () => intro.remove() });
-          setTimeout(resolve, 380);
+          gsap.to(intro, { clipPath: 'inset(0 0 100% 0)', duration: .8, ease: 'expo.inOut', onComplete: () => intro.remove() });
+          setTimeout(resolve, 220);
         },
       });
     }));
@@ -55,7 +57,7 @@ export function initHero(reduce: boolean) {
 
   const enter = () => {
     if (reduce) return;
-    const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+    const tl = gsap.timeline({ defaults: { ease: 'expo.out' } }).timeScale(1.35); // та же хореография, быстрее
     tl.to('.hero__light', { opacity: 1, scale: 1, duration: 2.4, stagger: .2, ease: 'power2.out' }, 0)
       .to(dog, { clipPath: 'circle(120% at 50% 28%)', duration: 2.2, ease: 'expo.inOut' }, .1)
       .to(dog, { scale: 1, duration: 2.8, ease: 'expo.out' }, .3)

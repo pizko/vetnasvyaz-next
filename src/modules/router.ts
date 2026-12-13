@@ -8,6 +8,7 @@ import { resolveRoute, CONTACT, type Route } from '../data';
 import { renderRoute, routeMeta } from '../render';
 import { initPrices } from './prices';
 import { initFinder } from './finder';
+import { initYMaps } from './ymap';
 
 const HOME_TITLE = document.title;
 const HOME_DESC = document.querySelector('meta[name="description"]')?.getAttribute('content') ?? '';
@@ -20,6 +21,7 @@ const label = (r: Route) =>
 /** Поиск по прайсу внутри страницы направления */
 function enhancePage(root: HTMLElement) {
   initFinder(root);
+  initYMaps(root);
   initPrices(root);
   const box = root.querySelector<HTMLElement>('[data-sp-prices]');
   if (!box) return;
