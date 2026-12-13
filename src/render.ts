@@ -89,6 +89,12 @@ export function renderPriceCats(): string {
     .concat(SERVICES.filter(s => s.prices.length).map(s => `<button type="button" class="chip" data-cat="${s.slug}" aria-pressed="false">${esc(s.title)}<sup>${s.prices.length}</sup></button>`)).join('');
 }
 
+/** Те же направления выпадающим списком: на телефоне лента чипов — около 14 ширин экрана */
+export function renderPriceOptions(): string {
+  return [`<option value="popular">Популярное (${POPULAR.length})</option>`]
+    .concat(SERVICES.filter(s => s.prices.length).map(s => `<option value="${s.slug}">${esc(s.title)} (${s.prices.length})</option>`)).join('');
+}
+
 export function renderStory(): string {
   return STEPS.map((s, i) => `
     <figure class="story__shot" data-step="${i}">${img(s.img, s.alt, '', '(max-width: 1024px) 100vw, 50vw').replace('loading="lazy"', 'loading="eager"')}</figure>`).join('');
@@ -353,6 +359,10 @@ export function renderPriceExplorer(): string {
             <button type="button" class="sort__btn" data-sort="asc" aria-pressed="false">Дешевле</button>
             <button type="button" class="sort__btn" data-sort="desc" aria-pressed="false">Дороже</button>
           </div>
+          <label class="prices__pick">
+            <span class="mono">Направление</span>
+            <select aria-label="Все направления прайса">${renderPriceOptions()}</select>
+          </label>
           <div class="chips prices__cats" role="group" aria-label="Направления">${renderPriceCats()}</div>
         </div>
         <p class="prices__count mono" aria-live="polite"><b>${POPULAR.length}</b> позиций</p>
@@ -413,7 +423,7 @@ export function renderRoute(r: Route): string {
 
 export function routeMeta(r: Route): { title: string; desc: string; path: string } {
   if (r.kind === 'service') return { title: r.service.seoTitle || `${r.service.h1} — «Ветеринар на связи»`, desc: r.service.seoDesc || r.service.lead, path: servicePath(r.service) };
-  if (r.kind === 'article') return { title: `${r.article.title} — «Ветеринар на связи»`, desc: excerpt(r.article), path: articlePath(r.article) };
+  if (r.kind === 'article') return { title: r.article.seoTitle || `${r.article.title} | Ветеринар на связи`, desc: r.article.seoDesc || excerpt(r.article), path: articlePath(r.article) };
   if (r.kind === 'info') return { title: `${r.page.title} — ветеринарная клиника «Ветеринар на связи», Раменское`, desc: r.page.desc, path: r.page.path };
   if (r.kind === 'live') return { title: r.page.title, desc: r.page.desc || r.page.lead || '', path: livePath(r.page) };
   return { title: '', desc: '', path: '/' };

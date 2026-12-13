@@ -85,7 +85,7 @@ export const childrenOf = (slug: string) => LIVE_INDEX.filter(p => p.parent === 
 export const setLivePages = (p: LivePage[]) => { LIVE_PAGES = p; };
 export const livePath = (p: LivePage) => `/${p.slug}`;
 
-export interface Article { slug: string; title: string; date: string; cover: string; body: [string, string][] }
+export interface Article { slug: string; title: string; date: string; cover: string; body: [string, string][]; seoTitle?: string; seoDesc?: string }
 export const NEWS = newsRaw as Article[];
 export const articlePath = (a: Article) => `/novosti/${a.slug}/`;
 export const NEWS_PATH = '/novosti/';

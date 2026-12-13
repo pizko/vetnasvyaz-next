@@ -136,6 +136,11 @@
 .ymap { position: relative; overflow: hidden; background: #0d1111; border: 1px solid var(--line-d); min-height: 380px; }
 .area__map.ymap { aspect-ratio: 5 / 4; align-self: stretch; }
 .ct__map.ymap { border-color: var(--line-l); }
+/* aspect-ratio + min-height: при смене ширины Chrome выводил из min-height ширину (868 px на 768) — карта шире экрана.
+   Ширину жёстко ограничиваем, у карты контактов задаём высоту без пропорции. */
+.ymap { width: 100%; max-width: 100%; min-width: 0; }
+.ct__map.ymap { aspect-ratio: auto; height: clamp(380px, 44vw, 640px); }
+@media (max-width: 767px) { .ct__map.ymap { height: min(125vw, 560px); } }
 .ymap__canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 1s var(--ease-out); }
 .ymap.is-ready .ymap__canvas { opacity: 1; }
 .ymap.is-ready .ymap__ph { opacity: 0; pointer-events: none; }

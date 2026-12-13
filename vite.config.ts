@@ -2,14 +2,18 @@ import { defineConfig, type Plugin } from 'vite';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { ALL_SERVICES, NEWS, PAGES, setBase, setLivePages, resolveRoute, servicePath, articlePath, livePath, NEWS_PATH, type LivePage } from './src/data.ts';
-import livePages from './src/content/pages.json' with { type: 'json' };
+import livePagesRaw from './src/content/pages.json' with { type: 'json' };
+import seoOverrides from './src/content/seo-overrides.json' with { type: 'json' };
 import {
   renderServiceRows, renderGroupChips, renderPopularPrices, renderPriceCats, renderStory, renderStoryText,
   renderReviews, renderGallery, renderUrgent, renderNewsTeasers, renderServiceFooterLinks, renderRoute, routeMeta, esc,
   renderHomeDirections,
 } from './src/render.ts';
 
-setLivePages(livePages as LivePage[]);
+/** Ручные SEO-правки поверх импортированных страниц (pages.json перезаписывает tools/import-live.py) */
+const OVR = seoOverrides as Record<string, Partial<LivePage>>;
+const livePages = (livePagesRaw as LivePage[]).map(p => (OVR[p.slug] ? { ...p, ...OVR[p.slug] } : p));
+setLivePages(livePages);
 const REDIRECT_PAGES = (livePages as LivePage[]).filter(p => p.kind === 'redirect');
 
 // База для GitHub Pages: BASE=/vetnasvyaz-next/ npm run build

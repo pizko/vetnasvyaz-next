@@ -171,15 +171,17 @@
   .urgent__warn { padding: 22px; }
 
   .final { min-height: 100svh; }
-  .final__img { inset: 0 0 35% 0; }
-  .final__img img { object-position: 64% 50%; }
+  /* Горизонтальный снимок: глаза занимают ~50% ширины кадра. Вертикальная рамка оставляла 41% и срезала глаз —
+     на телефоне рамка ближе к пропорциям фото, ниже фон снимка (чёрный) переходит в фон блока. */
+  .final__img { inset: 0 0 auto 0; height: min(96vw, 62svh); }
+  .final__img img { object-position: 52% 45%; transform-origin: 52% 45%; }
   .final__row { flex-direction: column; align-items: flex-start; }
   .final__title { font-size: 10.4vw; }
   .helper__title, .urgent__title, .services__title, .prices__title, .species__title { font-size: 10.6vw; }
 
   .ftr__grid { grid-template-columns: 1fr 1fr; }
   .ftr__col--up { display: none; }
-  .ftr__mark { font-size: 15vw; }
+  .ftr__mark { font-size: 14.2vw; letter-spacing: -.03em; }
 
   .sp__hero { grid-template-columns: 1fr; }
   .sp__fig { grid-column: 1; grid-row: auto; margin-top: 30px; aspect-ratio: 4 / 4; }

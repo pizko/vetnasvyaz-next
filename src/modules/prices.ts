@@ -20,6 +20,7 @@ export function initPrices(root: ParentNode = document) {
   const list = sec.querySelector<HTMLElement>('.price-list')!;
   const input = sec.querySelector<HTMLInputElement>('.search input')!;
   const chips = [...sec.querySelectorAll<HTMLButtonElement>('.prices__cats .chip')];
+  const pick = sec.querySelector<HTMLSelectElement>('.prices__pick select');
   const sorts = [...sec.querySelectorAll<HTMLButtonElement>('.sort__btn')];
   const countEl = sec.querySelector<HTMLElement>('.prices__count')!;
   const more = sec.querySelector<HTMLButtonElement>('.prices__more')!;
@@ -61,13 +62,22 @@ export function initPrices(root: ParentNode = document) {
   input.addEventListener('input', () => { clearTimeout(to); to = window.setTimeout(() => { q = input.value;
     cat = 'popular';
     chips.forEach((x,i) => { x.classList.toggle('is-active', !q && !i); x.setAttribute('aria-pressed', String(!q && !i)); });
+    if (pick) pick.value = 'popular';
     shown = PAGE; render(); }, 140); });
-  chips.forEach(c => c.addEventListener('click', () => {
-    cat = c.dataset.cat!; shown = PAGE;
+  /** Выбор направления — из ленты чипов или из списка; оба элемента показывают одно и то же состояние */
+  const setCat = (slug: string, smooth: boolean) => {
+    const c = chips.find(x => x.dataset.cat === slug);
+    if (!c) return;
+    cat = slug; shown = PAGE;
     chips.forEach(x => { x.classList.toggle('is-active', x === c); x.setAttribute('aria-pressed', String(x === c)); });
-    c.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    if (pick) pick.value = slug;
+    // прокручиваем только ленту, не страницу
+    const strip = c.parentElement!;
+    strip.scrollTo({ left: c.offsetLeft - (strip.clientWidth - c.offsetWidth) / 2, behavior: smooth && !reduce ? 'smooth' : 'auto' });
     render();
-  }));
+  };
+  chips.forEach(c => c.addEventListener('click', () => setCat(c.dataset.cat!, true)));
+  pick?.addEventListener('change', () => setCat(pick.value, false));
   sorts.forEach(s => s.addEventListener('click', () => {
     sort = s.dataset.sort!;
     sorts.forEach(x => { x.classList.toggle('is-active', x === s); x.setAttribute('aria-pressed', String(x === s)); });
@@ -85,6 +95,8 @@ export function initPrices(root: ParentNode = document) {
   sec.querySelector('[data-reset-prices]')!.addEventListener('click', () => {
     input.value = ''; q = ''; cat = 'popular'; shown = PAGE;
     chips.forEach((x, i) => { x.classList.toggle('is-active', i === 0); x.setAttribute('aria-pressed', String(i === 0)); });
+    if (pick) pick.value = 'popular';
+    chips[0]?.parentElement?.scrollTo({ left: 0 });
     render();
     input.focus();
   });
