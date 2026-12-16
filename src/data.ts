@@ -47,8 +47,22 @@ export interface Service {
   /** Title и Description действующего сайта */
   seoTitle?: string; seoDesc?: string;
 }
-/** Все страницы направлений (включая те, что не входят в каталог) */
-export const ALL_SERVICES = servicesRaw as Service[];
+/** Скрытые разделы (16.12.2026, просьба владельца): страницы раздела и его процедур не собираются,
+ *  ссылки на них убираются, старые адреса ведут на «Услуги и цены». Контент в content/*.json не удалён —
+ *  чтобы вернуть раздел, уберите его из списка. */
+export const HIDDEN_SECTIONS = ['kardiologiya', 'rodentologiya'];
+export const HIDDEN_SLUGS = new Set([...HIDDEN_SECTIONS,
+  ...(liveIndexRaw as { slug: string; parent: string | null }[]).filter(p => p.parent && HIDDEN_SECTIONS.includes(p.parent)).map(p => p.slug)]);
+export const HIDDEN_TO = '/uslugi-i-tseny';
+const HIDDEN_RE = [...HIDDEN_SLUGS].map(s => s.replace(/[-]/g, '\\-')).join('|');
+/** Убрать из HTML пункты списков со ссылками на скрытые страницы (и опустевшие списки с заголовком) */
+export const stripHidden = (html: string) => html
+  .replace(new RegExp(`<li>\\s*<a href="/(?:${HIDDEN_RE})/?"[^>]*>[\\s\\S]*?</li>`, 'g'), '')
+  .replace(/<h2>[^<]*<\/h2>\s*<ul(?: class="[^"]*")?>\s*<\/ul>/g, '')
+  .replace(/<ul(?: class="[^"]*")?>\s*<\/ul>/g, '');
+
+/** Все страницы направлений (включая те, что не входят в каталог), кроме скрытых */
+export const ALL_SERVICES = (servicesRaw as Service[]).filter(s => !HIDDEN_SLUGS.has(s.slug));
 /** 27 направлений каталога — порядок как на действующем сайте */
 export const SERVICES = ALL_SERVICES.filter(s => s.catalog !== false);
 // Адреса — как на действующем vetnasvyaz.ru: без .html (/kardiologiya), статьи — /novosti/<slug>/
@@ -59,7 +73,7 @@ export const HOME_DIRECTIONS: { slug: string; label?: string; img?: string }[] =
   { slug: 'vakcinaciya-priem-chipirovanie', label: 'Вакцинация', img: 'live/privivka' },
   { slug: 'gerpetologiya' },
   { slug: 'dermatologiya-endokrinologiya', label: 'Дерматология', img: 'svc-4' },
-  { slug: 'kardiologiya', img: 'vns/vet-lab' },
+  { slug: 'travmatologiya', img: 'news/photo_2022-12-21_193535' },
   { slug: 'kastraciya-sterilizaciya', img: 'live/147852558_41413270' },
   { slug: 'onkologiya', img: 'live/164135082_48522741' },
   { slug: 'stacionar', img: 'vns/stationary' },
@@ -80,9 +94,10 @@ export interface LivePage {
 // не попадают; в браузере переход на такую страницу — обычная загрузка готового HTML.
 export let LIVE_PAGES: LivePage[] = [];
 /** Лёгкий индекс тех же страниц (адрес, заголовок, родитель) — нужен и в браузере для блоков «Процедуры направления» */
-export const LIVE_INDEX = liveIndexRaw as { slug: string; kind: LivePage['kind']; title: string; parent: string | null }[];
+export const LIVE_INDEX = (liveIndexRaw as { slug: string; kind: LivePage['kind']; title: string; parent: string | null }[])
+  .filter(p => !HIDDEN_SLUGS.has(p.slug));
 export const childrenOf = (slug: string) => LIVE_INDEX.filter(p => p.parent === slug && p.kind === 'procedure');
-export const setLivePages = (p: LivePage[]) => { LIVE_PAGES = p; };
+export const setLivePages = (p: LivePage[]) => { LIVE_PAGES = p.filter(x => !HIDDEN_SLUGS.has(x.slug)); };
 export const livePath = (p: LivePage) => `/${p.slug}`;
 
 export interface Article { slug: string; title: string; date: string; cover: string; body: [string, string][]; seoTitle?: string; seoDesc?: string }
@@ -93,7 +108,7 @@ export const NEWS_PATH = '/novosti/';
 export const fmt = (v: number) => v.toLocaleString('ru-RU').replace(/ | /g, ' ') + ' ₽';
 
 /** Все строки прайса с указанием услуги — для поиска на главной */
-export const ALL_PRICES = [...SERVICES, ...(livePricesRaw as { slug: string; title: string; group: Group; prices: PriceRow[] }[])]
+export const ALL_PRICES = [...SERVICES, ...(livePricesRaw as { slug: string; title: string; group: Group; prices: PriceRow[] }[]).filter(s => !HIDDEN_SLUGS.has(s.slug))]
   .flatMap(s => s.prices.map(p => ({ ...p, slug: s.slug, title: s.title, group: s.group })));
 
 // Популярные позиции для первого экрана прайса (точные названия из прайса клиники)
@@ -101,8 +116,8 @@ const POPULAR_NAMES = [
   'Приём первичный ветврача общей практики', 'Приём повторный ветврача общей практики', 'Приём Главного ветеринарного врача',
   'Вакцинация животного (без стоимости вакцины)', 'Чипирование животного с занесением в эл.базу данных (без стоимости чипа)',
   'Кастрация кота (Полная стоимость)', 'ОВГЭ кошки "по белой линии живота" (Полная стоимость)',
-  'Общий анализ крови в режиме Cito (1 исследование)', 'УЗИ брюшной/грудной полости обзорное', 'ЭКГ (с расшифровкой)',
-  'Первичный прием кардиолога', 'Стационар до 12 часов (вес до 5 кг) -1 категории (стабильное животное)', 'Прием первичный ветврача-хирурга',
+  'Общий анализ крови в режиме Cito (1 исследование)', 'УЗИ брюшной/грудной полости обзорное',
+  'Стационар до 12 часов (вес до 5 кг) -1 категории (стабильное животное)', 'Прием первичный ветврача-хирурга',
 ];
 export const POPULAR = POPULAR_NAMES.map(n => ALL_PRICES.find(p => p.n === n)).filter(Boolean) as typeof ALL_PRICES;
 

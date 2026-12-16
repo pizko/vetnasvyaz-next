@@ -1,6 +1,6 @@
 // Чистые функции рендера в строку HTML: работают и в Node (пререндер для SEO), и в браузере (роутер).
 import {
-  ALL_SERVICES, HOME_DIRECTIONS, childrenOf, livePath, NEWS_PATH, type LivePage,
+  ALL_SERVICES, HOME_DIRECTIONS, childrenOf, stripHidden, livePath, NEWS_PATH, type LivePage,
   SERVICES, GROUPS, POPULAR, ALL_PRICES, REVIEWS, GALLERY, STEPS, URGENT, ABOUT, VISIT_TIPS, VACANCIES, NEWS, PAGES, CONTACT,
   fmt, u, servicePath, articlePath, type Service, type Article, type InfoPage, type Block, type Route,
 } from './data.ts';
@@ -17,7 +17,7 @@ const img = (name: string, alt: string, cls = '', sizes = '(max-width: 768px) 10
 const ALL_PRICES_COUNT = ALL_PRICES.length;
 export const ARROW = `<svg class="ico-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M8 6h10v10" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
 /** Корневые ссылки внутри перенесённого HTML → с учётом базы (GitHub Pages: /vetnasvyaz-next/…) */
-const rebase = (html: string) => html.replace(/((?:href|src)=")\/(?!\/)/g, `$1${u('/')}`);
+const rebase = (html: string) => stripHidden(html).replace(/((?:href|src)=")\/(?!\/)/g, `$1${u('/')}`);
 
 const callBtn = (label = 'Позвонить в клинику', cls = 'btn--lime') =>
   `<a class="btn ${cls}" href="${CONTACT.tel}" data-magnetic><span data-magnetic-inner>${label}</span>${ARROW}</a>`;
@@ -134,7 +134,7 @@ const newsRow = (a: Article, i: number) => `
     </a>
   </li>`;
 
-const FOOT_DIRS = ['hirurgiya', 'kardiologiya', 'travmatologiya', 'onkologiya', 'rodentologiya', 'stacionar', 'stomatologiya', 'laboratoriya-vns'];
+const FOOT_DIRS = ['hirurgiya', 'travmatologiya', 'onkologiya', 'uzi', 'stacionar', 'stomatologiya', 'laboratoriya-vns', 'oftalmologiya'];
 export function renderServiceFooterLinks(): string {
   return FOOT_DIRS.map(sl => SERVICES.find(s => s.slug === sl)!).map(s => `<li><a href="${u(servicePath(s))}" data-route>${esc(s.title)}</a></li>`).join('');
 }

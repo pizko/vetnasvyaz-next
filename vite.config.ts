@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { ALL_SERVICES, NEWS, PAGES, setBase, setLivePages, resolveRoute, servicePath, articlePath, livePath, NEWS_PATH, type LivePage } from './src/data.ts';
+import { ALL_SERVICES, HIDDEN_SLUGS, HIDDEN_TO, NEWS, PAGES, setBase, setLivePages, resolveRoute, servicePath, articlePath, livePath, NEWS_PATH, type LivePage } from './src/data.ts';
 import livePagesRaw from './src/content/pages.json' with { type: 'json' };
 import seoOverrides from './src/content/seo-overrides.json' with { type: 'json' };
 import {
@@ -12,7 +12,8 @@ import {
 
 /** Ручные SEO-правки поверх импортированных страниц (pages.json перезаписывает tools/import-live.py) */
 const OVR = seoOverrides as Record<string, Partial<LivePage>>;
-const livePages = (livePagesRaw as LivePage[]).map(p => (OVR[p.slug] ? { ...p, ...OVR[p.slug] } : p));
+const livePages = (livePagesRaw as LivePage[]).map(p => (OVR[p.slug] ? { ...p, ...OVR[p.slug] } : p))
+  .filter(p => !HIDDEN_SLUGS.has(p.slug));  // скрытые разделы — см. HIDDEN_SECTIONS в data.ts
 setLivePages(livePages);
 const REDIRECT_PAGES = (livePages as LivePage[]).filter(p => p.kind === 'redirect');
 
@@ -26,6 +27,8 @@ const PREVIEW = BASE !== '/';
 const REDIRECTS: [string, string][] = [
   ['/onkologiya-zhivotnykh-ramenskoe', '/onkologiya'],
   ...REDIRECT_PAGES.map(p => [livePath(p), p.to ?? NEWS_PATH] as [string, string]),
+  // скрытые разделы и их процедуры → «Услуги и цены» (как 301 на боевом сайте)
+  ...[...HIDDEN_SLUGS].map(sl => ['/' + sl, HIDDEN_TO] as [string, string]),
 ];
 
 // Префикс базы для корневых ссылок в HTML (href/src/srcset), которые Vite не переписывает сам.
